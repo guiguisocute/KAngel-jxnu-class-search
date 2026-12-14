@@ -490,8 +490,8 @@ function simulateBoot() {
     
     let progress = 0;
     
-    // Start fetching JSON in background
-    fetch('courses.json')
+    // Start fetching JSON in background (bypass stale cache after semester data updates)
+    fetch('courses.json?v=20261214', { cache: 'no-cache' })
         .then(response => {
             if (!response.ok) {
                 throw new Error('Failed to fetch courses data.');
@@ -502,10 +502,20 @@ function simulateBoot() {
             coursesData = data;
             isDataLoaded = true;
             
-            // Populate meta window
-            document.getElementById('meta-semester').textContent = data.semester || '未知学期';
+            // Populate meta window & semester status indicators
+            const semesterLabel = data.semester || '未知学期';
+            document.getElementById('meta-semester').textContent = semesterLabel;
             document.getElementById('meta-fetched-at').textContent = data.fetched_at || '未知时间';
             document.getElementById('meta-total-courses').textContent = `${data.total_courses || 0} 个`;
+            const statusSemEl = document.getElementById('status-semester');
+            if (statusSemEl) {
+                statusSemEl.textContent = `${semesterLabel} | STATUS: READY`;
+            }
+            const electiveSemEl = document.getElementById('elective-semester-stat');
+            if (electiveSemEl) {
+                const updatedDate = data.fetched_at ? data.fetched_at.slice(0, 10) : 'LIVE UPDATE';
+                electiveSemEl.textContent = `${semesterLabel} | ${updatedDate}`;
+            }
             
             let collegeCount = 0;
             if (data.colleges && Array.isArray(data.colleges)) {
